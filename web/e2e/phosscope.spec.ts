@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Maxime Ethier - Consultant en Bioinformatique/Biocomputing Consultant
+ * Copyright 2026 Metabolix - Consultant en Bioinformatique/Biocomputing Consultant
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -41,5 +41,5 @@ test('the simulated cohort can be analysed', async ({ page, locale }) => {
     .click();
   expect((await download).suggestedFilename()).toContain('.pdf');
   await expect(page.getByRole('link', { name: /Ko-fi/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'contact@maximeethier.com' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'support@metabolix.ca' })).toBeVisible();
 });

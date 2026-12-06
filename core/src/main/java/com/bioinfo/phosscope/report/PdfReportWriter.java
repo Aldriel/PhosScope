@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 Maxime Ethier - Consultant en Bioinformatique/Biocomputing Consultant
+ * Copyright 2026 Metabolix - Consultant en Bioinformatique/Biocomputing Consultant
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -48,13 +48,10 @@ import java.util.Locale;
 public final class PdfReportWriter {
 
     /** Address printed at the bottom of every report. */
-    public static final String CONTACT_EMAIL = "contact@maximeethier.com";
+    public static final String CONTACT_EMAIL = "support@metabolix.ca";
 
-    /** Page of the consultant who distributes the application. */
-    public static final String WEBSITE = "https://www.maximeethier.com";
-
-    /** Support link printed with the contact line. */
-    public static final String KOFI = "https://ko-fi.com/K1S228CL7A";
+    /** Publisher website. */
+    public static final String WEBSITE = "https://metabolix.ca";
 
     private static final float MARGIN = 54;
     private static final float LEADING = 14;
@@ -124,12 +121,9 @@ public final class PdfReportWriter {
 
     static String footer(Language language) {
         if (language == Language.FR) {
-            return "Maxime Ethier, consultant en bio-informatique · "
-                    + CONTACT_EMAIL
-                    + " · "
-                    + KOFI;
+            return "Metabolix · " + CONTACT_EMAIL;
         }
-        return "Maxime Ethier, biocomputing consultant · " + CONTACT_EMAIL + " · " + KOFI;
+        return "Metabolix · " + CONTACT_EMAIL;
     }
 
     /**

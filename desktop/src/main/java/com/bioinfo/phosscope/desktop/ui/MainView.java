@@ -93,7 +93,6 @@ public final class MainView {
     final Button reportButton = new Button();
     final TextArea help = new TextArea();
     final Label status = new Label();
-    final Button kofiButton = new Button();
     final Button websiteButton = new Button();
     final Label availability = new Label();
     final Label author = new Label();
@@ -132,9 +131,7 @@ public final class MainView {
         status.setId("status");
         table.setId("results");
         volcano.setId("volcano");
-        volcano.setPrefSize(520, 280);
-        kofiButton.setId("kofiButton");
-        websiteButton.setId("websiteButton");
+        volcano.setPrefSize(520, 280);        websiteButton.setId("websiteButton");
         exampleItem.setId("exampleItem");
         root.setTop(bar);
         root.setCenter(new VBox(tabs, help));
@@ -189,7 +186,7 @@ public final class MainView {
     private VBox footer() {
         author.setId("author");
         availability.setId("availability");
-        HBox box = new HBox(12, author, websiteButton, availability, kofiButton);
+        HBox box = new HBox(12, author, websiteButton, availability);
         box.setPadding(new Insets(8, 12, 8, 12));
         box.getStyleClass().add("footer");
         return new VBox(status, box);

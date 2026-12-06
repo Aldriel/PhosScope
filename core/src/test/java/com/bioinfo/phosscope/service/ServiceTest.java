@@ -105,11 +105,12 @@ class ServiceTest {
         String french = text(service.report(analysis, Language.FR, "  ", true));
         String english = text(service.report(analysis, null, "Tumor\nstudy", false));
         assertTrue(french.contains("simul"));
-        assertTrue(french.contains("contact@maximeethier.com"));
+        assertTrue(french.contains("support@metabolix.ca"));
         assertTrue(french.contains("AKT1"));
         assertTrue(english.contains("Tumor study"));
-        assertTrue(english.contains("ko-fi.com"));
         assertFalse(english.contains("simul"));
+        assertTrue(english.contains("support@metabolix.ca"));
+        assertFalse(english.contains("ko-fi"));
         String blank = text(service.report(null, Language.EN, null, false));
         assertTrue(blank.contains("No analysis"));
         List<SiteStatistic> many = new ArrayList<>();
