@@ -111,7 +111,6 @@ public final class MainController {
                     refresh();
                 });
         view.guideItem.setOnAction(event -> toggleHelp());
-        view.kofiButton.setOnAction(event -> openUrl.accept(AppInfo.KOFI));
         view.websiteButton.setOnAction(event -> openUrl.accept(website()));
         view.contaminants.setOnAction(event -> applyCleaning());
         view.reverse.setOnAction(event -> applyCleaning());
@@ -288,7 +287,6 @@ public final class MainController {
         view.onlySite.setText(text.get("cleaning.onlySite"));
         view.imputationNote.setText(text.get("imputation.note"));
         view.reportButton.setText(text.get("report.build"));
-        view.kofiButton.setText(text.get("footer.kofi"));
         view.author.setText(text.get("footer.author"));
         view.availability.setText(text.get("footer.availability"));
         view.websiteButton.setText(text.get("footer.license"));

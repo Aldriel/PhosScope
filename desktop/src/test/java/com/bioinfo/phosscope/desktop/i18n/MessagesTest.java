@@ -15,7 +15,6 @@ class MessagesTest {
         Messages english = Messages.of(Language.EN);
         Messages french = Messages.of(Language.FR);
         assertEquals(english.keys(), french.keys());
-        assertTrue(english.keys().contains("footer.kofi"));
         assertEquals("!missing!", english.get("missing"));
         assertTrue(english.guide().contains("PhosScope"));
         assertTrue(french.guide().contains("PhosScope"));

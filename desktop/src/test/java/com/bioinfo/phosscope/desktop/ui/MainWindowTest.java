@@ -1,6 +1,5 @@
 package com.bioinfo.phosscope.desktop.ui;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -77,10 +76,9 @@ class MainWindowTest {
                     String author =
                             ((javafx.scene.control.Labeled) stage.getScene().lookup("#author"))
                                     .getText();
-                    assertTrue(author.contains("Biocomputing"));
+                    assertTrue(author.contains("Metabolix"));
                     controller.view.largerItem.fire();
                     assertTrue(controller.root().getStyle().contains("14px"));
-                    controller.view.kofiButton.fire();
                     controller.view.websiteButton.fire();
                     controller.view.guideItem.fire();
                     assertTrue(stage.getScene().lookup("#helpText").isVisible());
@@ -202,12 +200,10 @@ class MainWindowTest {
                     stage.close();
                 });
         assertFalse(urls.isEmpty());
-        assertTrue(urls.get(0).contains("ko-fi.com"));
-        assertTrue(urls.get(1).contains("maximeethier.com"));
+        assertTrue(urls.get(0).contains("metabolix.ca"));
         assertTrue(texts.get(0).contains("AKT1") || texts.get(0).contains("Gene"));
         assertFalse(bytes.isEmpty());
         assertTrue(quit[0]);
-        assertEquals(AppInfo.KOFI, urls.get(0));
         assertTrue(urls.contains(AppInfo.WEBSITE_FR));
     }
 
