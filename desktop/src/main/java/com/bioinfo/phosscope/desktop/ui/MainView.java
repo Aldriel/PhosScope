@@ -131,7 +131,8 @@ public final class MainView {
         status.setId("status");
         table.setId("results");
         volcano.setId("volcano");
-        volcano.setPrefSize(520, 280);        websiteButton.setId("websiteButton");
+        volcano.setPrefSize(520, 280);
+        websiteButton.setId("websiteButton");
         exampleItem.setId("exampleItem");
         root.setTop(bar);
         root.setCenter(new VBox(tabs, help));

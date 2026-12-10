@@ -110,7 +110,8 @@ public final class MainController {
                     model.resetFont();
                     refresh();
                 });
-        view.guideItem.setOnAction(event -> toggleHelp());        view.websiteButton.setOnAction(event -> openUrl.accept(website()));
+        view.guideItem.setOnAction(event -> toggleHelp());
+        view.websiteButton.setOnAction(event -> openUrl.accept(website()));
         view.contaminants.setOnAction(event -> applyCleaning());
         view.reverse.setOnAction(event -> applyCleaning());
         view.onlySite.setOnAction(event -> applyCleaning());
@@ -285,7 +286,8 @@ public final class MainController {
         view.reverse.setText(text.get("cleaning.reverse"));
         view.onlySite.setText(text.get("cleaning.onlySite"));
         view.imputationNote.setText(text.get("imputation.note"));
-        view.reportButton.setText(text.get("report.build"));        view.author.setText(text.get("footer.author"));
+        view.reportButton.setText(text.get("report.build"));
+        view.author.setText(text.get("footer.author"));
         view.availability.setText(text.get("footer.availability"));
         view.websiteButton.setText(text.get("footer.license"));
         view.geneColumn.setText(text.get("results.gene"));
