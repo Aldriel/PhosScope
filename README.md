@@ -76,8 +76,8 @@ cd web; npm ci; npm run dev              # http://localhost:5176
   Prettier.
 - Checkstyle, ESLint et l'intégration continue GitHub (`.github/workflows/ci.yml`).
 - JaCoCo et Vitest exigent **95 % des lignes** et **90 % des branches**.
-- Une vérification quotidienne (`.github/workflows/monitor.yml`) rejoue le parcours d'un visiteur
-  sur le site en ligne, en français et en anglais.
+- Une vérification quotidienne (`.github/workflows/monitor.yml`) contrôle le site en ligne de
+  l'extérieur : son serveur répond, et le verrou Metabolix n'ouvre l'application qu'à un compte.
 
 ```powershell
 .\mvnw verify
