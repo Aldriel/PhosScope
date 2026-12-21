@@ -207,6 +207,51 @@ class MainWindowTest {
         assertTrue(urls.contains(AppInfo.WEBSITE_FR));
     }
 
+    @Test
+    void fillIgnoresMenuAndControlEvents() {
+        Preferences node =
+                Preferences.userRoot().node("phosscope-fill-" + java.util.UUID.randomUUID());
+        DesktopModel model = new DesktopModel(new PhosService(), new UserPreferences(node));
+        FxThread.run(
+                () -> {
+                    MainController controller =
+                            new MainController(model, () -> null, saver(), url -> {}, () -> {});
+                    controller.view.exampleItem.fire();
+                    java.lang.reflect.Field filling =
+                            MainController.class.getDeclaredField("filling");
+                    filling.setAccessible(true);
+                    filling.setBoolean(controller, true);
+                    controller.view.frenchItem.fire();
+                    controller.view.englishItem.fire();
+                    controller.view.contaminants.fire();
+                    controller.view.fdr.fireEvent(new javafx.event.ActionEvent());
+                    javafx.scene.layout.HBox first =
+                            (javafx.scene.layout.HBox) controller.view.samples.getChildren().get(0);
+                    @SuppressWarnings("unchecked")
+                    javafx.scene.control.ComboBox<com.bioinfo.phosscope.model.Group> groups =
+                            (javafx.scene.control.ComboBox<com.bioinfo.phosscope.model.Group>)
+                                    first.getChildren().get(1);
+                    groups.getOnAction().handle(new javafx.event.ActionEvent());
+                    filling.setBoolean(controller, false);
+                });
+        assertEqualsLanguageEnglish(model);
+    }
+
+    private static DocumentSaver saver() {
+        return new DocumentSaver() {
+            @Override
+            public void saveText(String suggestedName, String content) {}
+
+            @Override
+            public void saveBytes(String suggestedName, byte[] content) {}
+        };
+    }
+
+    private static void assertEqualsLanguageEnglish(DesktopModel model) {
+        org.junit.jupiter.api.Assertions.assertEquals(
+                com.bioinfo.phosscope.model.Language.EN, model.language());
+    }
+
     private static void press(Stage stage, KeyCode code, boolean shortcut) {
         stage.getScene()
                 .getRoot()

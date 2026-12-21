@@ -135,6 +135,8 @@ class ApiServerTest {
         assertEquals(405, send("GET", "/api/workspaces/" + id + "/report", null).statusCode());
         assertEquals(405, send("GET", "/api/workspaces/" + id + "/settings", null).statusCode());
         assertEquals(200, send("GET", "/api/workspaces/" + id + "/export?", null).statusCode());
+        assertEquals(
+                200, send("GET", "/api/workspaces/" + id + "/export?%20", null).statusCode());
         assertEquals(400, send("PUT", "/api/workspaces/" + id + "/settings", "{}").statusCode());
         HttpResponse<String> named =
                 send("POST", "/api/workspaces/" + id + "/table?language&language=fr", new byte[0]);
@@ -154,6 +156,60 @@ class ApiServerTest {
                 + "\"dropOnlyBySite\":true,\"minLocalization\":0.75,\"minValidPerGroup\":2,"
                 + "\"imputation\":\"PERSEUS\",\"downshift\":1.8,\"width\":0.3,\"seed\":1,"
                 + "\"fdr\":0.05,\"minAbsLog2FoldChange\":1}";
+    }
+
+    @Test
+    void blankQueryStringIsTreatedAsNoParameters() throws Exception {
+        java.lang.reflect.Method query = ApiHandler.class.getDeclaredMethod("query", String.class);
+        query.setAccessible(true);
+        assertTrue(((java.util.Map<?, ?>) query.invoke(null, new Object[] {null})).isEmpty());
+        assertTrue(((java.util.Map<?, ?>) query.invoke(null, "")).isEmpty());
+        assertTrue(((java.util.Map<?, ?>) query.invoke(null, " ")).isEmpty());
+        java.util.Map<?, ?> parsed =
+                (java.util.Map<?, ?>) query.invoke(null, "language=fr");
+        assertEquals("fr", parsed.get("language"));
+    }
+
+    @Test
+    void unexpectedFailureBecomesHttp500() throws Exception {
+        Clock broken =
+                new Clock() {
+                    @Override
+                    public ZoneId getZone() {
+                        return ZoneOffset.UTC;
+                    }
+
+                    @Override
+                    public Clock withZone(ZoneId zone) {
+                        return this;
+                    }
+
+                    @Override
+                    public Instant instant() {
+                        throw new IllegalStateException("clock");
+                    }
+                };
+        HttpServer failing = HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        failing.createContext(
+                "/api", new ApiHandler(new PhosService(), new WorkspaceStore(broken), "test"));
+        failing.start();
+        try {
+            HttpResponse<String> response =
+                    HttpClient.newHttpClient()
+                            .send(
+                                    HttpRequest.newBuilder(
+                                                    URI.create(
+                                                            "http://127.0.0.1:"
+                                                                    + failing.getAddress().getPort()
+                                                                    + "/api/workspaces"))
+                                            .POST(HttpRequest.BodyPublishers.ofString(""))
+                                            .build(),
+                                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(500, response.statusCode());
+            assertTrue(response.body().contains("UNEXPECTED"));
+        } finally {
+            failing.stop(0);
+        }
     }
 
     @Test
