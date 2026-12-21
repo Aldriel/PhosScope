@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Workspace } from '../model/types';
@@ -167,5 +167,93 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Open the simulated example' }));
     await user.click(screen.getByRole('button', { name: 'Results' }));
     expect(screen.getByRole('cell', { name: 'no' })).toBeTruthy();
+  });
+
+  it('covers the remaining interface guards', async () => {
+    localStorage.setItem('phosscope-language', 'en');
+    const user = userEvent.setup();
+    render(<App />);
+    const input = screen.getByLabelText('Open a table');
+    fireEvent.change(input, { target: { files: [] } });
+    await user.click(screen.getByRole('button', { name: 'Français' }));
+    expect(screen.getByRole('button', { name: 'Ouvrir l’exemple simulé' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Anglais' }));
+    await user.click(screen.getByRole('button', { name: 'Open the simulated example' }));
+    expect(await screen.findByText(/Simulated data/)).toBeTruthy();
+    await user.upload(input, new File(['ok'], 'sites.txt'));
+    expect(await screen.findByText(/Phospho/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Results' }));
+    await user.clear(screen.getByLabelText('False-discovery rate'));
+    await user.type(screen.getByLabelText('False-discovery rate'), '0.1');
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+  });
+
+  it('shows report and network failures', async () => {
+    localStorage.setItem('phosscope-language', 'en');
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('/report')) {
+          return Response.json({ code: 'NO_TABLE', error: 'no report' }, { status: 400 });
+        }
+        return Response.json(workspace);
+      }),
+    );
+    const first = render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Open the simulated example' }));
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.click(screen.getByRole('button', { name: 'Build the PDF report' }));
+    expect(await screen.findByText('no report')).toBeTruthy();
+    first.unmount();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (String(url).includes('/report')) {
+          throw new Error('offline');
+        }
+        return Response.json(workspace);
+      }),
+    );
+    const second = render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Open the simulated example' }));
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.click(screen.getByRole('button', { name: 'Build the PDF report' }));
+    expect(await screen.findByText('The request failed.')).toBeTruthy();
+    second.unmount();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('offline');
+      }),
+    );
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Open the simulated example' }));
+    expect(await screen.findByText('The request failed.')).toBeTruthy();
+  });
+
+  it('leaves an unassigned sample unassigned', async () => {
+    localStorage.setItem('phosscope-language', 'en');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          ...workspace,
+          analysis: workspace.analysis
+            ? {
+                ...workspace.analysis,
+                settings: {
+                  ...workspace.analysis.settings,
+                  groups: { Control_1: 'CONTROL' },
+                },
+              }
+            : null,
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Open the simulated example' }));
+    expect(await screen.findByLabelText('Disease_1')).toHaveProperty('value', 'UNASSIGNED');
   });
 });

@@ -65,6 +65,10 @@ class ImputerTest {
         assertEquals(0, MissingValueImputer.impute(complete, halfSettings));
         double[][] oneHole = {{1, 5}, {2, 5}, {Double.NaN, 5}};
         assertEquals(1, MissingValueImputer.impute(oneHole, settingsPerseus()));
+        double[][] blankSample = {{1, Double.NaN}, {2, Double.NaN}, {Double.NaN, Double.NaN}};
+        assertEquals(1, MissingValueImputer.impute(blankSample, settingsPerseus()));
+        assertTrue(Double.isNaN(blankSample[0][1]));
+        assertTrue(Double.isFinite(blankSample[2][0]));
     }
 
     private static AnalysisSettings settingsPerseus() {

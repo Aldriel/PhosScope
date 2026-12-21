@@ -37,6 +37,26 @@ class StatsTest {
     }
 
     @Test
+    void continuedFractionGuardsTinyDenominators() throws Exception {
+        java.lang.reflect.Method fraction =
+                Distributions.class.getDeclaredMethod(
+                        "continuedFraction", double.class, double.class, double.class);
+        fraction.setAccessible(true);
+        assertEquals(8.0, (Double) fraction.invoke(null, 2d, 2d, 0.75d), 1e-12);
+        assertEquals(10.0, (Double) fraction.invoke(null, 1d, 2d, 0.75d), 1e-12);
+        assertEquals(0.1817294034090908, (Double) fraction.invoke(null, 1d, -11d, 0.5d), 1e-12);
+        double guarded = (Double) fraction.invoke(null, 10d, 2d, 0.999999999999d);
+        assertTrue(Double.isFinite(guarded));
+        assertEquals(0.09090909090909084, (Double) fraction.invoke(null, 0.2d, -3.2d, 0.8d), 1e-12);
+        assertEquals(0.5, Distributions.regularizedBeta(0.5, 1, 1), 1e-9);
+        double slow =
+                (Double)
+                        fraction.invoke(
+                                null, 0.00935229541503202d, 961.0094099096066d, 0.8559929661381d);
+        assertTrue(Double.isFinite(slow));
+    }
+
+    @Test
     void welchOnShiftedTriplicates() {
         WelchTest.Result result = WelchTest.compare(new double[] {1, 2, 3}, new double[] {4, 5, 6});
         assertEquals(2, result.controlMean(), 1e-12);

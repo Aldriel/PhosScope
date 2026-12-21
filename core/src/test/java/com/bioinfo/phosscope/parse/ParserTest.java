@@ -1,6 +1,7 @@
 package com.bioinfo.phosscope.parse;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -169,6 +170,99 @@ class ParserTest {
     }
 
     @Test
+    void commentsBlankRowsAndSparseNumericColumns() {
+        ParseException comments =
+                assertThrows(
+                        ParseException.class,
+                        () ->
+                                SiteTableParser.parse(
+                                        "# only comments\n\n".getBytes(StandardCharsets.UTF_8),
+                                        "c.txt"));
+        assertEquals(ParseException.EMPTY, comments.code());
+        QuantTable blank = parse("Site,Alpha,Beta\n, ,\nS1,1,2\n");
+        assertEquals(1, blank.sites().size());
+        assertEquals("S1", blank.sites().get(0).position());
+        QuantTable sparse =
+                parse("Gene,Alpha,Beta,Note\nG1,1,,word\nG2,,4,word\nG3,3,5,word\n");
+        assertEquals(TableFormat.GENERIC, sparse.format());
+        assertTrue(sparse.sampleNames().contains("Alpha"));
+        assertTrue(sparse.sampleNames().contains("Beta"));
+        assertTrue(Double.isNaN(sparse.sites().get(0).intensities()[1]));
+    }
+
+    @Test
+    void remainingEncodingsColumnsAndLookups() {
+        byte[] almostGzip = {
+            0x1f, 0x00, 'P', '\t', 'A', '\t', 'B', '\n', 'x', '\t', '1', '\t', '2'
+        };
+        ParseException notGzip =
+                assertThrows(ParseException.class, () -> SiteTableParser.parse(almostGzip, "g"));
+        assertEquals(ParseException.NOT_TEXT, notGzip.code());
+        byte[] controls = new byte[40];
+        java.util.Arrays.fill(controls, (byte) 1);
+        ParseException noisy =
+                assertThrows(ParseException.class, () -> SiteTableParser.parse(controls, "n"));
+        assertEquals(ParseException.NOT_TEXT, noisy.code());
+        String localized = "Protein\tLocalization Prob\tIntensity A\tIntensity B\nP\t0.9\t1\t2\n";
+        assertEquals(TableFormat.MAXQUANT, parse(localized).format());
+        String frag =
+                "Protein\tIntensity\tControl Intensity\tDisease Intensity\nP\t9\t1\t2\n";
+        QuantTable fragTable = parse(frag);
+        assertEquals(TableFormat.FRAGPIPE, fragTable.format());
+        assertEquals(listOf("Control", "Disease"), fragTable.sampleNames());
+        QuantTable numericSite = parse("Position,Alpha,Beta\n15,1,2\n");
+        assertEquals("", numericSite.sites().get(0).aminoAcid());
+        String fallbacks =
+                "Proteins\tProtein\tGene names\tGene\tLocalization Prob\tAScore\t"
+                        + "Intensity A\tIntensity B\n"
+                        + "\tP2\t\tAKT1\tnope\t12.5\tna\t1.5\n";
+        QuantTable looked = parse(fallbacks);
+        assertEquals("P2", looked.sites().get(0).protein());
+        assertEquals("AKT1", looked.sites().get(0).gene());
+        assertEquals(12.5, looked.sites().get(0).localization(), 0);
+        assertTrue(Double.isNaN(looked.sites().get(0).intensities()[0]));
+        QuantTable dotted = parse("Protein\tIntensity A\tIntensity B\nP\t1.5\t2.5\n");
+        assertEquals(1.5, dotted.sites().get(0).intensities()[0], 0);
+        QuantTable missing = parse("Site,Alpha,Beta,Gamma\nS1,1,2\nS2,3,4,5\n");
+        assertTrue(Double.isNaN(missing.sites().get(0).intensities()[2]));
+        assertEquals(null, parseNumber(null));
+        ParseException oneByte =
+                assertThrows(
+                        ParseException.class,
+                        () -> SiteTableParser.parse(new byte[] {'A'}, "one"));
+        assertEquals(ParseException.NO_COLUMNS, oneByte.code());
+        byte[] partialUtf8 = {
+            (byte) 0xef, (byte) 0xbb, 'P', 'r', 'o', 't', 'e', 'i', 'n'
+        };
+        assertThrows(ParseException.class, () -> SiteTableParser.parse(partialUtf8, "bom"));
+        byte[] almostUtf16 = {(byte) 0xff, 0x00, 'A', 0, '\t', 0, 'B', 0};
+        assertThrows(ParseException.class, () -> SiteTableParser.parse(almostUtf16, "u16"));
+        QuantTable windows = parse("Protein\tIntensity A\tIntensity B\r\nP\t1\t2\r\n");
+        assertEquals(1, windows.sites().size());
+        String positions =
+                "Protein\tPositions within proteins\tIntensity A\tIntensity B\nP\t15\t1\t2\n";
+        assertEquals(TableFormat.MAXQUANT, parse(positions).format());
+        QuantTable majority =
+                parse("Gene,Alpha,Beta,Note\nG1,1,2,word\nG2,3,4,word\nG3,word,5,word\n");
+        assertTrue(majority.sampleNames().contains("Alpha"));
+        QuantTable dottedComma =
+                parse("Protein\tIntensity A\tIntensity B\nP\t1,5.0\t2\nQ\t3\t4\n");
+        assertTrue(Double.isNaN(dottedComma.sites().get(0).intensities()[0]));
+        assertEquals(3, dottedComma.sites().get(1).intensities()[0], 0);
+        QuantTable minority =
+                parse("Gene,Alpha,Beta,Rare\nG1,1,2,9\nG2,3,4,word\nG3,5,6,word\n");
+        assertTrue(minority.sampleNames().contains("Alpha"));
+        assertTrue(minority.sampleNames().contains("Beta"));
+        assertFalse(minority.sampleNames().contains("Rare"));
+        byte[] utf16BeSecond = {(byte) 0xfe, 0x00, 'A', 0};
+        assertThrows(ParseException.class, () -> SiteTableParser.parse(utf16BeSecond, "be2"));
+        byte[] utf8Second = {(byte) 0xef, 0x00, (byte) 0xbf, 'A', 'B', 'C'};
+        assertThrows(ParseException.class, () -> SiteTableParser.parse(utf8Second, "u8"));
+        assertEquals("", cell(java.util.List.of("a"), -1));
+        assertEquals("", cell(java.util.List.of("a"), 4));
+    }
+
+    @Test
     void moreEncodingsFlagsAndRejectedNumbers() throws Exception {
         String plain = "Protein\tIntensity A\tIntensity B\nP\t1\t2\n";
         byte[] be = plain.getBytes(StandardCharsets.UTF_16BE);
@@ -196,6 +290,30 @@ class ParserTest {
         QuantTable generic = parse(shortRow);
         assertTrue(generic.sampleNames().size() >= 2);
         assertEquals(2, generic.sites().size());
+    }
+
+    private static String cell(java.util.List<String> cells, int column) {
+        try {
+            java.lang.reflect.Method method =
+                    SiteTableParser.class.getDeclaredMethod(
+                            "cell", java.util.List.class, int.class);
+            method.setAccessible(true);
+            return (String) method.invoke(null, cells, column);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Double parseNumber(String raw) {
+        try {
+            java.lang.reflect.Method method =
+                    SiteTableParser.class.getDeclaredMethod(
+                            "parseNumber", String.class, char.class);
+            method.setAccessible(true);
+            return (Double) method.invoke(null, raw, ',');
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static QuantTable parse(String text) {

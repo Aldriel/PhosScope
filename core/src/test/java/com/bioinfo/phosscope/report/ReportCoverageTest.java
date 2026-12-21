@@ -81,6 +81,22 @@ class ReportCoverageTest {
         PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
         assertEquals("", PdfReportWriter.encodable(null, font));
         assertEquals("A", PdfReportWriter.encodable("A", font));
+        byte[] emptySites =
+                PdfReportWriter.write(
+                        analysis(AnalysisStatus.OK, ImputationMethod.NONE, List.of()),
+                        Language.EN,
+                        "Empty",
+                        false);
+        assertTrue(emptySites.length > 100);
+        String emptyText =
+                String.join(
+                        "\n",
+                        PdfReportWriter.lines(
+                                analysis(AnalysisStatus.OK, ImputationMethod.NONE, List.of()),
+                                Language.EN,
+                                "Empty",
+                                false));
+        assertFalse(emptyText.contains("most significant first"));
     }
 
     private static String join(
